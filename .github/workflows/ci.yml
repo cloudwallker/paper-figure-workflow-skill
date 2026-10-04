@@ -1,0 +1,50 @@
+name: PaperFigure workflow tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install locked Python backends
+        shell: pwsh
+        run: |
+          $pfLock = if ('${{ matrix.python }}' -eq '3.11') { 'requirements-py311-lock.txt' } else { 'requirements-py312-lock.txt' }
+          python -m pip install -r (Join-Path 'skills/paper-figure-workflow' $pfLock)
+      - name: Install external Inkscape
+        shell: pwsh
+        run: |
+          $pfTools = Join-Path $env:RUNNER_TEMP 'paperfigure-tools'
+          $null = New-Item -ItemType Directory -Path $pfTools -Force
+          $pfArchive = Join-Path $pfTools 'inkscape.7z'
+          Invoke-WebRequest -Uri 'https://media.inkscape.org/dl/resources/file/inkscape-1.4.4_2026-05-05_dcaf3e7-x64_mHK170m.7z' -OutFile $pfArchive
+          $pfHash = (Get-FileHash -LiteralPath $pfArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($pfHash -ne 'c4dbd64a92628abe7d7316c43f9325396e4d48417866027ee3d993d4f5b54c6a') { throw 'Inkscape checksum mismatch' }
+          tar.exe -xf $pfArchive -C $pfTools
+          if ($LASTEXITCODE -ne 0) { throw 'Inkscape extraction failed' }
+          $pfConverter = Join-Path $pfTools 'inkscape/bin/inkscape.com'
+          if (-not (Test-Path -LiteralPath $pfConverter -PathType Leaf)) { throw 'Inkscape binary missing' }
+          "PAPERFIGURE_INKSCAPE=$pfConverter" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Exercise complete suite
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+        run: python -X utf8 -m unittest discover -s tests -v
+      - name: Build filtered Skill ZIP
+        shell: pwsh
+        run: python -X utf8 tools/package_skill.py --out dist/paper-figure-workflow.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-figure-workflow-python-${{ matrix.python }}
+          path: dist/paper-figure-workflow.zip

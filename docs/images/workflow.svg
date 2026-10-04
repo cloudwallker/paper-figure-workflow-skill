@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="640" viewBox="0 0 1440 640">
+  <rect width="1440" height="640" rx="24" fill="#f4f7fc"/>
+  <g font-family="Arial, sans-serif" fill="#152a46">
+    <text x="64" y="78" font-size="38" font-weight="700">PaperFigure Workflow</text>
+    <text x="64" y="116" font-size="21" fill="#506783">Traceable, revision-ready scientific figures for your entire paper</text>
+    <g stroke="#d9e2ef" stroke-width="2" fill="white">
+      <rect x="64" y="170" width="414" height="142" rx="16"/>
+      <rect x="514" y="170" width="414" height="142" rx="16"/>
+      <rect x="964" y="170" width="414" height="142" rx="16"/>
+      <rect x="64" y="354" width="414" height="142" rx="16"/>
+      <rect x="514" y="354" width="414" height="142" rx="16"/>
+      <rect x="964" y="354" width="414" height="142" rx="16"/>
+    </g>
+    <g font-size="26" font-weight="700">
+      <text x="88" y="215">1  Materials &amp; evidence</text>
+      <text x="538" y="215">2  Whole-paper figure plan</text>
+      <text x="988" y="215">3  Create &amp; compose</text>
+      <text x="88" y="399">4  Inspect &amp; verify</text>
+      <text x="538" y="399">5  Captions &amp; manuscript</text>
+      <text x="988" y="399">6  Deliver &amp; rebuild</text>
+    </g>
+    <g font-size="19" fill="#506783">
+      <text x="88" y="252">Data, images, methods, manuscript</text>
+      <text x="88" y="280">Keep claims connected to their sources</text>
+      <text x="538" y="252">Main figures, supplements, panels</text>
+      <text x="538" y="280">Stable IDs and shared visual settings</text>
+      <text x="988" y="252">Plots, editable diagrams, images</text>
+      <text x="988" y="280">Accepted AI artwork and mixed panels</text>
+      <text x="88" y="436">Scientific, visual and technical checks</text>
+      <text x="88" y="464">Record evidence and unresolved items</text>
+      <text x="538" y="436">Captions, references, alt text, sources</text>
+      <text x="538" y="464">Insert into DOCX or generate TeX</text>
+      <text x="988" y="436">Portable sources and sharing controls</text>
+      <text x="988" y="464">Continue from accepted project state</text>
+    </g>
+    <g stroke="#3667bd" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M480 240 H507 m-8 -7 8 7 -8 7"/>
+      <path d="M930 240 H957 m-8 -7 8 7 -8 7"/>
+      <path d="M1172 316 V330 H270 V347 m-7 -8 7 8 7 -8"/>
+      <path d="M480 424 H507 m-8 -7 8 7 -8 7"/>
+      <path d="M930 424 H957 m-8 -7 8 7 -8 7"/>
+    </g>
+    <rect x="64" y="540" width="1314" height="56" rx="12" fill="#e5edf9"/>
+    <text x="92" y="575" font-size="21" font-weight="700" fill="#274e8a">Revision loop: track changes → rebuild affected figures → update manuscript resources → deliver</text>
+  </g>
+</svg>

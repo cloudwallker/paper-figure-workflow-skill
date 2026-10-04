@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reviewed final document render",
+  "type": "object",
+  "required": ["route", "source_export", "source_sha256", "rendered_pdf", "rendered_sha256", "reviewer", "renderer", "reviewed_pages", "checks", "captions_review"],
+  "properties": {
+    "route": {"enum": ["docx", "latex"]},
+    "source_export": {"enum": ["docx", "latex"]},
+    "source_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "rendered_pdf": {"type": "string", "minLength": 1},
+    "rendered_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reviewer": {"enum": ["author", "agent"]},
+    "renderer": {"type": "string", "minLength": 1},
+    "reviewed_pages": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+    "checks": {"type": "object", "required": ["readability", "panel_order", "references", "physical_size"]},
+    "captions_review": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}}
+  }
+}

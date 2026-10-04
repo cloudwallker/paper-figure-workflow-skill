@@ -1,0 +1,62 @@
+import importlib
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/paper-figure-workflow/scripts'))
+from paperfigure import project
+try:
+    api = importlib.import_module('paperfigure.reviews')
+except ImportError:
+    api = None
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.assertIsNotNone(api, '审稿意见绑定和处理差异尚未实现')
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        project.init_project(self.root, '合成审稿验收')
+        project.add_figure(self.root, {'id': 'F001', 'type': 'diagram', 'nodes': [{'id': 'a', 'label': 'before'}]})
+
+    def renderer(self, spec, root, out, theme):
+        out.mkdir(parents=True, exist_ok=True)
+        p = out / 'figure.svg'
+        p.write_text('<svg>' + spec['nodes'][0]['label'] + '</svg>', encoding='utf-8')
+        return {'kind': 'diagram', 'exports': {'svg': str(p)}, 'metadata': {}, 'checks': [], 'inputs': []}
+
+    def build(self):
+        with patch.object(project, '_render', side_effect=self.renderer):
+            return project.build_project(self.root)
+
+    def test_unknown_binding_and_premature_resolution_rejected(self):
+        with self.assertRaises(ValueError):
+            api.register_review(self.root, [{'id': 'R1', 'figure_ids': ['F999'], 'comment': 'unknown'}])
+        api.register_review(self.root, [{'id': 'R1', 'figure_ids': ['F001'], 'comment': '改标签'}])
+        with self.assertRaises(ValueError):
+            api.update_review(self.root, 'R1', 'resolved', '没有真正处理')
+
+    def test_repeated_id_updates_one_item_and_keeps_change_history(self):
+        api.register_review(self.root, [{'id': 'R1', 'figure_ids': ['F001'], 'comment': '改标签'}])
+        p = api.register_review(self.root, [{'id': 'R1', 'figure_ids': ['F001'], 'comment': '改标签并补注释'}])
+        self.assertEqual(len(p['reviews']), 1)
+        self.assertEqual(p['reviews'][0]['history'][0]['comment'], '改标签')
+
+    def test_addressed_links_actual_changes_and_exports_report(self):
+        self.build()
+        api.register_review(self.root, [{'id': 'R1', 'figure_ids': ['F001'], 'comment': '改标签'}])
+        project.revise(self.root, 'F001', {'nodes': [{'id': 'a', 'label': 'after'}]}, 'R1: 修正标签')
+        self.build()
+        p = api.update_review(self.root, 'R1', 'addressed', '已构建改后的节点，待最终审查')
+        self.assertEqual(p['reviews'][0]['status'], 'addressed')
+        self.assertTrue(p['reviews'][0]['changes'][0]['revision']['changes'])
+        self.assertTrue((self.root / 'reviews/revision-report.json').is_file())
+        self.assertTrue((self.root / 'reviews/revision-report.md').is_file())
+        self.assertEqual(p['reviews'][0]['figure_ids'], ['F001'])
+
+
+if __name__ == '__main__':
+    unittest.main()

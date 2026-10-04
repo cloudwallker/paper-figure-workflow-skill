@@ -1,0 +1,7 @@
+interface:
+  display_name: "PaperFigure Workflow"
+  short_description: "从论文材料到完整主图与补充图，管理图注引用、来源、组图、可重建交付及审稿返修"
+  brand_color: "#2563EB"
+  default_prompt: "使用 $paper-figure-workflow，根据我的论文材料规划并制作全部主图和补充图，交付可修改源、图注、引用和检查清单。"
+policy:
+  allow_implicit_invocation: true

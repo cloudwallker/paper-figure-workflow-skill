@@ -1,0 +1,20 @@
+.venv/
+.test-deps/
+.tools/
+__pycache__/
+*.pyc
+.cache/
+.superpowers/
+.env
+.env.*
+!.env.example
+artifacts/
+build/
+dist/
+*.egg-info/
+# Host-specific interpreter and personal installation paths
+docs/verification/local-runtime.md
+# Local development and publication records
+docs/verification/
+docs/superpowers/
+*.log
