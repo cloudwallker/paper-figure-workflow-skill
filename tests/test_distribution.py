@@ -46,11 +46,11 @@ class DistributionTests(unittest.TestCase):
         spec.loader.exec_module(module)
         return module
 
-    def install(self, *options, destination=None):
+    def install(self, *options, destination=None, source=None):
         self.assertTrue((ROOT / "install.ps1").is_file(), "Missing PowerShell Skill installer")
         self.assertIsNotNone(POWERSHELL, "PowerShell is required to exercise the Windows installer")
         return subprocess.run([POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "install.ps1"),
-                               "-Source", str(self.source), "-Destination", str(destination or self.destination),
+                               "-Source", str(source or self.source), "-Destination", str(destination or self.destination),
                                "-Python", sys.executable, *options], capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=120)
 
@@ -207,6 +207,26 @@ class DistributionTests(unittest.TestCase):
         rejected = self.install(destination=nested)
         self.assertNotEqual(rejected.returncode, 0)
         self.assertFalse(nested.exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows extended path namespace boundary")
+    def test_source_namespace_alias_cannot_bypass_destination_boundary(self):
+        # Resolve-Path and .NET GetFullPath can spell the same Windows directory
+        # differently. Both argument directions must reject before source writes.
+        original = {path.relative_to(self.source): path.read_bytes()
+                    for path in self.source.rglob('*') if path.is_file()}
+        original_entries = {path.relative_to(self.source) for path in self.source.rglob('*')}
+        for alias_source in (False, True):
+            with self.subTest(alias_source=alias_source):
+                nested = self.source / ('namespace source' if alias_source else 'namespace destination')
+                source = '\\\\?\\' + str(self.source) if alias_source else str(self.source)
+                destination = str(nested) if alias_source else '\\\\?\\' + str(nested)
+                rejected = self.install(source=source, destination=destination)
+                self.assertNotEqual(rejected.returncode, 0, rejected.stdout + rejected.stderr)
+                self.assertIn('outside the Skill source directory', rejected.stderr)
+                self.assertFalse(nested.exists())
+                self.assertEqual({path.relative_to(self.source) for path in self.source.rglob('*')}, original_entries)
+                self.assertEqual({path.relative_to(self.source): path.read_bytes()
+                                  for path in self.source.rglob('*') if path.is_file()}, original)
 
 
 if __name__ == "__main__":

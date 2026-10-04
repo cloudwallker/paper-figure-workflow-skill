@@ -41,6 +41,19 @@ function Assert-ChildPath([string]$Path, [string]$Parent) {
     return $resolvedPath
 }
 
+function Get-ComparisonPath([string]$Path) {
+    # Compare physical Windows paths in one spelling. Resolve-Path preserves
+    # 8.3 aliases while .NET expands them; extended namespace prefixes also
+    # denote the same ordinary path and must not bypass the source boundary.
+    $resolved = [IO.Path]::GetFullPath($Path)
+    if ($resolved.StartsWith('\\?\UNC\', [StringComparison]::OrdinalIgnoreCase)) {
+        $resolved = '\\' + $resolved.Substring(8)
+    } elseif ($resolved.StartsWith('\\?\', [StringComparison]::OrdinalIgnoreCase)) {
+        $resolved = $resolved.Substring(4)
+    }
+    return [IO.Path]::GetFullPath($resolved).TrimEnd([IO.Path]::DirectorySeparatorChar)
+}
+
 function Get-SkillFiles([string]$Root) {
     $rootPath = [IO.Path]::GetFullPath($Root).TrimEnd([IO.Path]::DirectorySeparatorChar)
     $excluded = @('.git', '.venv', 'venv', '.tools', '.cache', '__pycache__', 'inputs', 'build', 'artifacts', 'projects', 'private', 'sessions', 'logs')
@@ -112,13 +125,15 @@ try {
         if (-not (Test-Path -LiteralPath $Source -PathType Container)) { $Source = Join-Path $PSScriptRoot 'paper-figure-workflow' }
     }
     Assert-NoReparsePath $Source
-    $sourcePath = (Resolve-Path -LiteralPath $Source).Path.TrimEnd([IO.Path]::DirectorySeparatorChar)
+    $sourcePath = [IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Source).ProviderPath).TrimEnd([IO.Path]::DirectorySeparatorChar)
     if (-not $Destination) {
         if ($env:CODEX_HOME) { $Destination = Join-Path $env:CODEX_HOME 'skills' }
         else { $Destination = Join-Path $env:USERPROFILE '.codex/skills' }
     }
     $destinationPath = [IO.Path]::GetFullPath($Destination).TrimEnd([IO.Path]::DirectorySeparatorChar)
-    if ($destinationPath.Equals($sourcePath, [StringComparison]::OrdinalIgnoreCase) -or $destinationPath.StartsWith($sourcePath + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Destination must be outside the Skill source directory.' }
+    $sourceComparison = Get-ComparisonPath $sourcePath
+    $destinationComparison = Get-ComparisonPath $destinationPath
+    if ($destinationComparison.Equals($sourceComparison, [StringComparison]::OrdinalIgnoreCase) -or $destinationComparison.StartsWith($sourceComparison + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Destination must be outside the Skill source directory.' }
     Assert-NoReparsePath $destinationPath
     $target = Assert-ChildPath (Join-Path $destinationPath 'paper-figure-workflow') $destinationPath
     Assert-NoReparsePath $target
