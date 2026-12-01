@@ -137,3 +137,7 @@ Every update retains the previous installation in `.paperfigure-backups` under t
 ## License
 
 [MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for dependencies. Rights to user materials and accepted image assets remain with their respective owners.
+
+## Command-line usage
+
+Run `workflow.py list-figures PROJECT --role main` to list figure IDs, roles, types and build states in manuscript order. Omit the filter to include every figure.
