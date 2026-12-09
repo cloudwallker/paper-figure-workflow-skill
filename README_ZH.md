@@ -137,6 +137,10 @@ $pfProject = 'D:\My paper\.paper-figures'
 
 [MIT](LICENSE)。依赖说明见[第三方声明](THIRD_PARTY_NOTICES.md)。用户材料与已接受图片资产的权利由各自权利人保留。
 
+## 命令行用法
+
+运行 `workflow.py list-figures PROJECT --role main` 按论文顺序查看主图编号、类型与构建状态。省略筛选项会列出全部图件。
+
 按图件编号或处理状态定位审稿意见，两项均可省略或组合使用。
 
 ```console
