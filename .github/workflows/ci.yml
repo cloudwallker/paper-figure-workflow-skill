@@ -28,9 +28,18 @@ jobs:
           $pfTools = Join-Path $env:RUNNER_TEMP 'paperfigure-tools'
           $null = New-Item -ItemType Directory -Path $pfTools -Force
           $pfArchive = Join-Path $pfTools 'inkscape.7z'
-          Invoke-WebRequest -Uri 'https://media.inkscape.org/dl/resources/file/inkscape-1.4.4_2026-05-05_dcaf3e7-x64_mHK170m.7z' -OutFile $pfArchive
-          $pfHash = (Get-FileHash -LiteralPath $pfArchive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($pfHash -ne 'c4dbd64a92628abe7d7316c43f9325396e4d48417866027ee3d993d4f5b54c6a') { throw 'Inkscape checksum mismatch' }
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            try {
+              Invoke-WebRequest -Uri 'https://media.inkscape.org/dl/resources/file/inkscape-1.4.4_2026-05-05_dcaf3e7-x64_mHK170m.7z' -OutFile $pfArchive -ErrorAction Stop
+              $pfHash = (Get-FileHash -LiteralPath $pfArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($pfHash -ne 'c4dbd64a92628abe7d7316c43f9325396e4d48417866027ee3d993d4f5b54c6a') { throw 'Inkscape checksum mismatch' }
+              break
+            } catch {
+              if ($attempt -eq 3) { throw }
+              Write-Warning "Inkscape download failed on attempt $attempt; retrying."
+              Start-Sleep -Seconds (2 * $attempt)
+            }
+          }
           tar.exe -xf $pfArchive -C $pfTools
           if ($LASTEXITCODE -ne 0) { throw 'Inkscape extraction failed' }
           $pfConverter = Join-Path $pfTools 'inkscape/bin/inkscape.com'

@@ -20,6 +20,15 @@ def _items(p):
     return result
 
 
+def review_queue(root, figure_id=None, status=None):
+    project = state.load_project(root)
+    if figure_id is not None and figure_id not in {f['id'] for f in project['figures']}:
+        raise ValueError('未知图件')
+    return {'items': [item for item in _items(project)
+                      if (status is None or item.get('status', 'open') == status)
+                      and (figure_id is None or figure_id in item.get('figure_ids', []))]}
+
+
 def _save_reports(root, p):
     write_json(Path(root) / 'reviews/revision-report.json', p['reviews'])
     lines = ['# 审稿意见与返修差异', '']

@@ -32,6 +32,17 @@ class ReviewTests(unittest.TestCase):
         with patch.object(project, '_render', side_effect=self.renderer):
             return project.build_project(self.root)
 
+    def test_queue_combines_filters_and_leaves_project_unchanged(self):
+        api.register_review(self.root, [
+            {'id': 'R1', 'figure_ids': ['F001'], 'comment': '说明图例'},
+            {'id': 'R2', 'figure_ids': ['F001'], 'comment': '核对数据', 'status': 'needs_author'}])
+        before = (self.root / 'project.json').read_bytes()
+        self.assertEqual([r['id'] for r in api.review_queue(self.root, 'F001', 'open')['items']], ['R1'])
+        self.assertEqual(api.review_queue(self.root, 'F001', 'resolved')['items'], [])
+        with self.assertRaises(ValueError):
+            api.review_queue(self.root, 'F999')
+        self.assertEqual((self.root / 'project.json').read_bytes(), before)
+
     def test_unknown_binding_and_premature_resolution_rejected(self):
         with self.assertRaises(ValueError):
             api.register_review(self.root, [{'id': 'R1', 'figure_ids': ['F999'], 'comment': 'unknown'}])

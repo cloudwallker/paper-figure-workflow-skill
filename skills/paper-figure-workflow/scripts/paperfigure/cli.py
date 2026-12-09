@@ -102,14 +102,18 @@ def _parser():
     parser = argparse.ArgumentParser(description='PaperFigure 整篇论文图件工作流')
     parser.add_argument('--version', action='version', version='paper-figure-workflow 0.1.0')
     sub = parser.add_subparsers(dest='command', required=True)
-    for command in ('init', 'intake', 'plan', 'add', 'build', 'status', 'refresh', 'confirm',
+    for command in ('init', 'intake', 'plan', 'add', 'build', 'list-figures', 'status', 'refresh', 'confirm',
                     'revise', 'reorder', 'adopt', 'approve-rebuild', 'restore', 'manuscript', 'qa', 'package',
-                    'ai-request', 'ai-dispatch', 'ai-accept', 'ai-retry', 'ai-cancel', 'review', 'update-review', 'verify-manuscript'):
+                    'ai-request', 'ai-dispatch', 'ai-accept', 'ai-retry', 'ai-cancel', 'review', 'review-queue', 'update-review', 'verify-manuscript'):
         cmd = sub.add_parser(command)
         cmd.add_argument('root', type=Path)
         if command == 'init':
             cmd.add_argument('--title', required=True)
             cmd.add_argument('--profile', type=Path)
+        if command == 'review-queue':
+            from .reviews import STATUSES
+            cmd.add_argument('--figure', help='Only include comments bound to this figure')
+            cmd.add_argument('--status', choices=sorted(STATUSES))
         if command == 'intake':
             cmd.add_argument('source', type=Path)
             cmd.add_argument('--id', required=True)
@@ -119,6 +123,8 @@ def _parser():
             cmd.add_argument('json_file', type=Path)
         if command in {'confirm', 'revise', 'adopt', 'approve-rebuild', 'restore', 'ai-request', 'ai-dispatch', 'ai-accept', 'ai-retry', 'ai-cancel'}:
             cmd.add_argument('figure_id')
+        if command == 'list-figures':
+            cmd.add_argument('--role', choices=['main', 'supplement', 'panel'])
         if command == 'build':
             cmd.add_argument('--only', nargs='+')
         if command == 'confirm':
@@ -177,6 +183,10 @@ def main(argv: list | None = None) -> int:
                 result = apply_plan(root, read_json(args.json_file))
             elif args.command == 'add':
                 result = state.add_figure(root, read_json(args.json_file))
+            elif args.command == 'list-figures':
+                figures = state.load_project(root)['figures']
+                result = [{'id': f['id'], 'role': f.get('role', 'main'), 'status': f.get('status'),
+                           'type': f.get('type')} for f in figures if not args.role or f.get('role', 'main') == args.role]
             elif args.command == 'build':
                 result = state.build_project(root, args.only)
             elif args.command in {'status', 'refresh'}:
@@ -220,6 +230,9 @@ def main(argv: list | None = None) -> int:
             elif args.command == 'review':
                 from .reviews import register_review
                 result = register_review(root, read_json(args.review_file))
+            elif args.command == 'review-queue':
+                from .reviews import review_queue
+                result = review_queue(root, args.figure, args.status)
             elif args.command == 'update-review':
                 from .reviews import update_review
                 result = update_review(root, args.review_id, args.status, args.evidence)
