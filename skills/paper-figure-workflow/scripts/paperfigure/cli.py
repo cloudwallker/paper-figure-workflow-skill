@@ -104,12 +104,16 @@ def _parser():
     sub = parser.add_subparsers(dest='command', required=True)
     for command in ('init', 'intake', 'plan', 'add', 'build', 'status', 'refresh', 'confirm',
                     'revise', 'reorder', 'adopt', 'approve-rebuild', 'restore', 'manuscript', 'qa', 'package',
-                    'ai-request', 'ai-dispatch', 'ai-accept', 'ai-retry', 'ai-cancel', 'review', 'update-review', 'verify-manuscript'):
+                    'ai-request', 'ai-dispatch', 'ai-accept', 'ai-retry', 'ai-cancel', 'review', 'review-queue', 'update-review', 'verify-manuscript'):
         cmd = sub.add_parser(command)
         cmd.add_argument('root', type=Path)
         if command == 'init':
             cmd.add_argument('--title', required=True)
             cmd.add_argument('--profile', type=Path)
+        if command == 'review-queue':
+            from .reviews import STATUSES
+            cmd.add_argument('--figure', help='Only include comments bound to this figure')
+            cmd.add_argument('--status', choices=sorted(STATUSES))
         if command == 'intake':
             cmd.add_argument('source', type=Path)
             cmd.add_argument('--id', required=True)
@@ -220,6 +224,9 @@ def main(argv: list | None = None) -> int:
             elif args.command == 'review':
                 from .reviews import register_review
                 result = register_review(root, read_json(args.review_file))
+            elif args.command == 'review-queue':
+                from .reviews import review_queue
+                result = review_queue(root, args.figure, args.status)
             elif args.command == 'update-review':
                 from .reviews import update_review
                 result = update_review(root, args.review_id, args.status, args.evidence)

@@ -136,3 +136,9 @@ $pfProject = 'D:\My paper\.paper-figures'
 ## 许可证
 
 [MIT](LICENSE)。依赖说明见[第三方声明](THIRD_PARTY_NOTICES.md)。用户材料与已接受图片资产的权利由各自权利人保留。
+
+按图件编号或处理状态定位审稿意见，两项均可省略或组合使用。
+
+```console
+python skills/paper-figure-workflow/scripts/workflow.py review-queue manuscript --figure F001 --status needs_author
+```
