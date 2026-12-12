@@ -50,6 +50,7 @@ def register_review(root: Path, review) -> dict:
     if not isinstance(incoming, list) or not incoming:
         raise ValueError('review需要非空意见列表')
     existing = {item['id']: item for item in _items(p) if item.get('id')}
+    batch_ids = set()
     for raw in incoming:
         if not isinstance(raw, dict):
             raise ValueError('每条审稿意见必须是对象')
@@ -63,6 +64,12 @@ def register_review(root: Path, review) -> dict:
         if not isinstance(bindings, list) or not bindings or any(
                 not isinstance(binding, str) or binding not in known for binding in bindings):
             raise ValueError('审稿意见必须绑定当前已登记图件，不能引用悬空ID')
+        if ident in batch_ids:
+            raise ValueError('同一批次中意见 ID 重复，请合并后重新导入')
+        batch_ids.add(ident)
+        # Computed revision fields come only from this project's history.
+        if {'changes', 'history', 'received_at', 'updated_at'} & item.keys():
+            raise ValueError('请仅导入原始意见，修订记录和时间戳由项目生成')
         item['figure_ids'] = list(dict.fromkeys(bindings))
         if item.get('status', 'open') not in ('open', 'needs_author'):
             raise ValueError('导入意见不能直接宣称处理完成；用update-review附实际差异和依据')

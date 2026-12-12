@@ -56,6 +56,19 @@ class ReviewTests(unittest.TestCase):
                 api.register_review(self.root, [dict(valid, id='R2'), bad])
             self.assertEqual([file.read_bytes() for file in files], before)
 
+    def test_duplicate_ids_and_supplied_changes_do_not_write_partial_reports(self):
+        comment = {'id': 'R1', 'figure_ids': ['F001'], 'comment': '核对图例'}
+        api.register_review(self.root, comment)
+        files = [self.root / name for name in ('project.json', 'reviews/revision-report.json',
+                                               'reviews/revision-report.md')]
+        before = [f.read_bytes() for f in files]
+        for incoming in ([comment, dict(comment, comment='重复编号')],
+                         [dict(comment, id='R2'), dict(comment, changes=[{}])],
+                         [dict(comment, history=[])], [dict(comment, updated_at='2020')]):
+            with self.subTest(incoming=incoming), self.assertRaises(ValueError):
+                api.register_review(self.root, incoming)
+            self.assertEqual([f.read_bytes() for f in files], before)
+
     def test_duplicate_figure_binding_is_counted_once(self):
         api.register_review(self.root, {'id': 'R1', 'figure_ids': ['F001', 'F001'], 'comment': '补图注'})
         self.assertEqual(api.review_queue(self.root)['items'][0]['figure_ids'], ['F001'])
