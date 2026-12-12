@@ -51,14 +51,20 @@ def register_review(root: Path, review) -> dict:
         raise ValueError('review需要非空意见列表')
     existing = {item['id']: item for item in _items(p) if item.get('id')}
     for raw in incoming:
+        if not isinstance(raw, dict):
+            raise ValueError('每条审稿意见必须是对象')
         item = copy.deepcopy(raw)
         ident = item.get('id', '')
         bindings = item.get('figure_ids', [])
-        if not re.fullmatch(r'[A-Z][A-Z0-9_-]{1,31}', ident) or not str(item.get('comment', '')).strip():
+        comment = item.get('comment')
+        if (not isinstance(ident, str) or not re.fullmatch(r'[A-Z][A-Z0-9_-]{1,31}', ident)
+                or not isinstance(comment, str) or not comment.strip()):
             raise ValueError('意见需要稳定ID与原始文字')
-        if not bindings or not set(bindings) <= known:
+        if not isinstance(bindings, list) or not bindings or any(
+                not isinstance(binding, str) or binding not in known for binding in bindings):
             raise ValueError('审稿意见必须绑定当前已登记图件，不能引用悬空ID')
-        if item.get('status', 'open') not in {'open', 'needs_author'}:
+        item['figure_ids'] = list(dict.fromkeys(bindings))
+        if item.get('status', 'open') not in ('open', 'needs_author'):
             raise ValueError('导入意见不能直接宣称处理完成；用update-review附实际差异和依据')
         previous = existing.get(ident)
         history = copy.deepcopy(previous.get('history', [])) if previous else []

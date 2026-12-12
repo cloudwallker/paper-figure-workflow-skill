@@ -146,3 +146,5 @@ $pfProject = 'D:\My paper\.paper-figures'
 ```console
 python skills/paper-figure-workflow/scripts/workflow.py review-queue manuscript --figure F001 --status needs_author
 ```
+
+导入审稿意见时，正文须为非空文本，图件编号须为已登记编号的列表。重复绑定按原顺序去重，任一条格式错误时不改写项目和返修报告。

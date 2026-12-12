@@ -147,3 +147,5 @@ Find review comments for a particular figure or decision state. Both filters are
 ```console
 python skills/paper-figure-workflow/scripts/workflow.py review-queue manuscript --figure F001 --status needs_author
 ```
+
+Review imports require a nonempty text comment and a list of registered figure IDs. Duplicate bindings are consolidated in source order. A malformed entry rejects the batch before any project or revision report is written.

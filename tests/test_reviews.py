@@ -43,6 +43,23 @@ class ReviewTests(unittest.TestCase):
             api.review_queue(self.root, 'F999')
         self.assertEqual((self.root / 'project.json').read_bytes(), before)
 
+    def test_malformed_comment_rejects_whole_batch_without_changing_reports(self):
+        valid = {'id': 'R1', 'figure_ids': ['F001'], 'comment': '说明图例'}
+        api.register_review(self.root, valid)
+        files = [self.root / name for name in ('project.json', 'reviews/revision-report.json',
+                                               'reviews/revision-report.md')]
+        before = [file.read_bytes() for file in files]
+        for bad in (None, 1, dict(valid, comment=None), dict(valid, id=[]),
+                    dict(valid, status=[]), dict(valid, figure_ids={'F001': 1}),
+                    dict(valid, figure_ids=[{}])):
+            with self.subTest(item=bad), self.assertRaises(ValueError):
+                api.register_review(self.root, [dict(valid, id='R2'), bad])
+            self.assertEqual([file.read_bytes() for file in files], before)
+
+    def test_duplicate_figure_binding_is_counted_once(self):
+        api.register_review(self.root, {'id': 'R1', 'figure_ids': ['F001', 'F001'], 'comment': '补图注'})
+        self.assertEqual(api.review_queue(self.root)['items'][0]['figure_ids'], ['F001'])
+
     def test_unknown_binding_and_premature_resolution_rejected(self):
         with self.assertRaises(ValueError):
             api.register_review(self.root, [{'id': 'R1', 'figure_ids': ['F999'], 'comment': 'unknown'}])
