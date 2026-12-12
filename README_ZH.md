@@ -150,3 +150,9 @@ python skills/paper-figure-workflow/scripts/workflow.py review-queue manuscript 
 导入审稿意见时，正文须为非空文本，图件编号须为已登记编号的列表。重复绑定按原顺序去重，任一条格式错误时不改写项目和返修报告。
 
 同一批意见的 ID 必须唯一。下一批可用同一 ID 更新意见并保留历史。`changes`、`history`、`received_at` 和 `updated_at` 由项目生成。导入时携带这些字段或出现重复 ID 会在写报告前拒绝整批。
+
+给 `review-queue` 加 `--counts-only`，可在不暴露评语和证据的情况下分享返修进度。先按图号及状态筛选，再按处理状态计数。同一条意见即使绑定多幅图，在全局总数中也只算一次。
+
+```console
+python skills/paper-figure-workflow/scripts/workflow.py review-queue manuscript --counts-only
+```

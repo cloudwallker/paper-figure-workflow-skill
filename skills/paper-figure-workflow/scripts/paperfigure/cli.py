@@ -114,6 +114,7 @@ def _parser():
             from .reviews import STATUSES
             cmd.add_argument('--figure', help='Only include comments bound to this figure')
             cmd.add_argument('--status', choices=sorted(STATUSES))
+            cmd.add_argument('--counts-only', action='store_true', help='Omit comments and count reviews by status')
         if command == 'intake':
             cmd.add_argument('source', type=Path)
             cmd.add_argument('--id', required=True)
@@ -232,7 +233,7 @@ def main(argv: list | None = None) -> int:
                 result = register_review(root, read_json(args.review_file))
             elif args.command == 'review-queue':
                 from .reviews import review_queue
-                result = review_queue(root, args.figure, args.status)
+                result = review_queue(root, args.figure, args.status, args.counts_only)
             elif args.command == 'update-review':
                 from .reviews import update_review
                 result = update_review(root, args.review_id, args.status, args.evidence)

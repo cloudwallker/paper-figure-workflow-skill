@@ -151,3 +151,9 @@ python skills/paper-figure-workflow/scripts/workflow.py review-queue manuscript 
 Review imports require a nonempty text comment and a list of registered figure IDs. Duplicate bindings are consolidated in source order. A malformed entry rejects the batch before any project or revision report is written.
 
 Use one stable comment ID per batch. A later batch may revise an existing ID and retain its history. Import only original comments and bindings. The project supplies `changes`, `history`, `received_at` and `updated_at`. Supplying these fields or repeating an ID rejects the batch before writing reports.
+
+To share revision progress without comments or evidence, run `review-queue` with `--counts-only`. It reports counts by status after figure and status filtering. A comment linked to several figures contributes once to the overall total.
+
+```console
+python skills/paper-figure-workflow/scripts/workflow.py review-queue manuscript --counts-only
+```

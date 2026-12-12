@@ -20,13 +20,22 @@ def _items(p):
     return result
 
 
-def review_queue(root, figure_id=None, status=None):
+def review_queue(root, figure_id=None, status=None, counts_only=False):
     project = state.load_project(root)
     if figure_id is not None and figure_id not in {f['id'] for f in project['figures']}:
         raise ValueError('未知图件')
-    return {'items': [item for item in _items(project)
-                      if (status is None or item.get('status', 'open') == status)
-                      and (figure_id is None or figure_id in item.get('figure_ids', []))]}
+    rows = (item for item in _items(project)
+            if (status is None or item.get('status', 'open') == status)
+            and (figure_id is None or figure_id in item.get('figure_ids', [])))
+    if not counts_only:
+        return {'items': list(rows)}
+    counts = {key: 0 for key in sorted(STATUSES)}
+    for item in rows:
+        key = item.get('status', 'open')
+        if key not in STATUSES:
+            raise ValueError('未知的审稿意见状态')
+        counts[key] += 1
+    return {'total': sum(counts.values()), 'by_status': counts}
 
 
 def _save_reports(root, p):

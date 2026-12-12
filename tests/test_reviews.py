@@ -32,6 +32,20 @@ class ReviewTests(unittest.TestCase):
         with patch.object(project, '_render', side_effect=self.renderer):
             return project.build_project(self.root)
 
+    def test_review_counts_support_legacy_groups_without_disclosing_comments(self):
+        legacy = {'figures': [{'id': 'F001'}, {'id': 'F002'}],
+                  'reviews': [{'items': [{'figure_ids': ['F001', 'F002'], 'comment': 'private'},
+                                         {'figure_ids': ['F002'], 'status': 'resolved'}]}]}
+        with patch.object(project, 'load_project', return_value=legacy):
+            result = api.review_queue(self.root, counts_only=True)
+            self.assertEqual(result['total'], 2)
+            self.assertEqual(result['by_status']['resolved'], 1)
+            self.assertEqual(result['by_status']['open'], 1)
+            self.assertNotIn('private', str(result))
+            self.assertEqual(api.review_queue(self.root, 'F001', 'resolved', True)['total'], 0)
+            with self.assertRaises(ValueError):
+                api.review_queue(self.root, 'F999', counts_only=True)
+
     def test_queue_combines_filters_and_leaves_project_unchanged(self):
         api.register_review(self.root, [
             {'id': 'R1', 'figure_ids': ['F001'], 'comment': '说明图例'},
